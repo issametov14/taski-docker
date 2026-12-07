@@ -1,28 +1,35 @@
-# Файл docker-compose.yml
 volumes:
-  pg_data:
-  # Новый volume — для статических файлов
-  static:
+  pg_data_production:
+  static_volume:
 
 services:
   db:
     image: postgres:13.10
+    restart: unless-stopped
     env_file: .env
     volumes:
-      - pg_data:/var/lib/postgresql/data
+      - pg_data_production:/var/lib/postgresql/data
   backend:
-    build: ./backend/
+    image: yatorogoddd/taski_backend
+    restart: unless-stopped
     env_file: .env
-    # Тут подключаем volume к backend
+    depends_on:
+      - db
     volumes:
-      - static:/backend_static
+      - static_volume:/backend_static
   frontend:
+    image: yatorogoddd/taski_frontend
     env_file: .env
-    build: ./frontend/
-  gateway:
-    build: ./gateway/
-    # А тут подключаем volume со статикой к gateway
+    command: cp -r /app/build/. /frontend_static/
     volumes:
-      - static:/staticfiles
+      - static_volume:/frontend_static
+  gateway:
+    image: yatorogoddd/taski_gateway
+    restart: unless-stopped
+    env_file: .env
+    depends_on:
+      - backend
+    volumes:
+      - static_volume:/staticfiles/
     ports:
       - 8000:80
